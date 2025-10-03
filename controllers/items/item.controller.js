@@ -8,11 +8,18 @@ exports.getItems = (req, res) => {
 };
 
 exports.addItem = (req, res) => {
+  console.log("📥 Add Item Payload received:", req.body); // <-- log payload
+
   Item.create(req.body, (err, newItem) => {
-    if (err) return res.status(500).json({ error: err.message });
+    if (err) {
+      console.error("❌ Error creating item:", err);
+      return res.status(500).json({ error: err.message });
+    }
+    console.log("✅ Item created successfully:", newItem); // <-- log created item
     res.json(newItem);
   });
 };
+
 
 exports.updateItem = (req, res) => {
   const itemId = req.params.id;

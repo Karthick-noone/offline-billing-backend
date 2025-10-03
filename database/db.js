@@ -1,11 +1,43 @@
 const sqlite3 = require("sqlite3").verbose();
 const path = require("path");
+const fs = require("fs");
+const os = require("os");
 
-const dbPath = path.resolve(__dirname, "billing.db");
+// Log file
+const logPath = path.join(process.cwd(), "build-log.txt");
+function writeLog(message) {
+  fs.appendFileSync(logPath, `[${new Date().toISOString()}] ${message}\n`);
+}
+
+const userDataPath = path.join(
+  process.env.APPDATA ||
+    (process.platform === "darwin"
+      ? path.join(process.env.HOME, "Library/Application Support")
+      : path.join(process.env.HOME, ".config")),
+  "OfflineBilling"
+);
+
+const dbFolder = path.join(userDataPath, "database");
+
+// Ensure folder exists
+if (!fs.existsSync(dbFolder)) fs.mkdirSync(dbFolder, { recursive: true });
+
+const dbPath = path.join(dbFolder, "billing.db");
+
+console.log("Using DB Path:", dbPath);
+writeLog("Using DB Path: " + dbPath);
+
+// Initialize SQLite
 const db = new sqlite3.Database(dbPath, (err) => {
-  if (err) console.error(" DB Error:", err.message);
-  else console.log(" Connected to SQLite:", dbPath);
+  if (err) {
+    console.error("DB Error:", err.message);
+    writeLog("DB Error: " + err.message);
+  } else {
+    console.log("Connected to SQLite:", dbPath);
+    writeLog("Connected to SQLite: " + dbPath);
+  }
 });
+
 
 // Create table if it doesn't exist, with created_at & updated_at
 db.run(`CREATE TABLE IF NOT EXISTS units (
@@ -15,6 +47,50 @@ db.run(`CREATE TABLE IF NOT EXISTS units (
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL
 )`);
+
+//  db.run(`CREATE TABLE IF NOT EXISTS items (
+//                 id INTEGER PRIMARY KEY AUTOINCREMENT,
+//                 name TEXT NOT NULL,
+//                 hsn TEXT,
+//                 code TEXT,
+//                 category_id INTEGER,
+//                 unit_id INTEGER,
+//                 sale_price REAL,
+//                 purchase_price REAL,
+//                 stock REAL DEFAULT 0,
+//                 min_stock REAL DEFAULT 0,
+//                 created_at TEXT NOT NULL,
+//                 updated_at TEXT NOT NULL,
+//                 discount REAL DEFAULT 0,
+//                 FOREIGN KEY(category_id) REFERENCES categories(id),
+//                 FOREIGN KEY(unit_id) REFERENCES units(id)
+//             )`);
+
+
+// const tablesToClear = [
+//   "categories",
+//   "items",
+//   "bills",
+//   "bill_items",
+// ];
+
+// tablesToClear.forEach((table) => {
+//   db.run(`DELETE FROM ${table}`, (err) => {
+//     if (err) console.error(`Error clearing table ${table}:`, err.message);
+//     else {
+//       console.log(`Cleared table: ${table}`);
+
+//       // Reset AUTOINCREMENT for bills and bill_items
+//       if (table === "bills" || table === "bill_items") {
+//         db.run(`DELETE FROM sqlite_sequence WHERE name='${table}'`, (err) => {
+//           if (err) console.error(`Error resetting AUTOINCREMENT for ${table}:`, err.message);
+//           else console.log(`Reset AUTOINCREMENT for table: ${table}`);
+//         });
+//       }
+//     }
+//   });
+// });
+
 
 // Optional: If table exists but missing columns, add them safely
 db.run("ALTER TABLE units ADD COLUMN created_at TEXT", (err) => {
@@ -35,23 +111,6 @@ db.run(`CREATE TABLE IF NOT EXISTS categories (
   updated_at TEXT NOT NULL
 )`);
 
-// Items table
-db.run(`CREATE TABLE IF NOT EXISTS items (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  name TEXT NOT NULL,
-  hsn TEXT,
-  code TEXT,
-  category_id INTEGER,
-  unit_id INTEGER,
-  sale_price REAL,
-  purchase_price REAL,
-  stock INTEGER DEFAULT 0,
-  min_stock INTEGER DEFAULT 0,
-  created_at TEXT NOT NULL,
-  updated_at TEXT NOT NULL,
-  FOREIGN KEY(category_id) REFERENCES categories(id),
-  FOREIGN KEY(unit_id) REFERENCES units(id)
-)`);
 
 
 // Optional: if items table already exists and you want to add discount safely
@@ -117,6 +176,40 @@ CREATE TABLE IF NOT EXISTS store_details (
     logo TEXT,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 )`);
+
+// 1. Create table
+db.run(`CREATE TABLE IF NOT EXISTS admin (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    username TEXT NOT NULL UNIQUE,
+    password TEXT DEFAULT NULL,
+    role TEXT NOT NULL,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+)`, (err) => {
+    if (err) {
+        console.error("Error creating admin table:", err.message);
+    } else {
+        // console.log("Admin table ready");
+
+        // 2. Insert default rows
+        db.run(`INSERT OR IGNORE INTO admin (id, username, password, role)
+        VALUES (1, 'Seasense', 'Seasense@12345', 'management')`);
+
+        db.run(`INSERT OR IGNORE INTO admin (id, username, password, role)
+        VALUES (2, 'admin', 'admin', 'admin')`);
+
+        // 3. Fetch and log all rows
+        db.all(`SELECT * FROM admin`, [], (err, rows) => {
+            if (err) {
+                console.error("Error fetching admin rows:", err.message);
+            } else {
+                // console.log("Admin table data:");
+                // console.table(rows); // nice console table
+            }
+        });
+    }
+});
+
 
 
 module.exports = db;

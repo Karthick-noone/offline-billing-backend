@@ -10,10 +10,6 @@ exports.getAllStores = (req, res) => {
 
 // Create new store
 exports.createStore = (req, res) => {
-  console.log("=== Incoming createStore request ===");
-  console.log("req.body:", req.body);
-  console.log("req.params:", req.params);
-
   const data = {
     store_name: req.body?.store_name || "",
     store_address: req.body?.store_address || "",
@@ -22,7 +18,7 @@ exports.createStore = (req, res) => {
   };
 
   if (!data.store_name) {
-    console.log("Error: store_name is missing");
+    // console.log("Error: store_name is missing");
     return res.status(400).json({ message: "Store name is required" });
   }
 
@@ -38,10 +34,6 @@ exports.createStore = (req, res) => {
 
 // Update store
 exports.updateStore = (req, res) => {
-  console.log("=== Incoming updateStore request ===");
-  console.log("req.body:", req.body);
-  console.log("req.params:", req.params);
-  console.log("req.file:", req.file);
 
   const id = req.params.id;
   const data = {
@@ -58,5 +50,44 @@ exports.updateStore = (req, res) => {
     }
     console.log("Store updated. Changes:", result.changes);
     res.json({ message: "Store updated successfully" });
+  });
+};
+
+
+exports.updatePassword = (req, res) => {
+    const { id, oldPassword, newPassword } = req.body;
+
+    if (!id || !oldPassword || !newPassword) {
+        return res.json({ success: false, message: "All fields are required" });
+    }
+
+    // Fetch current admin
+    StoreDetails.getById(id, (err, row) => {
+        if (err) return res.json({ success: false, message: err.message });
+        if (!row) return res.json({ success: false, message: "Admin not found" });
+        if (row.password !== oldPassword)
+            return res.json({ success: false, message: "Old password is incorrect" });
+
+        // Update password
+        StoreDetails.updatePassword(id, newPassword, (err) => {
+            if (err) return res.json({ success: false, message: err.message });
+            res.json({ success: true, message: "Password updated successfully" });
+        });
+    });
+};
+
+exports.login = (req, res) => {
+  const { password } = req.body;
+
+  if (!password) return res.status(400).json({ success: false, message: "Password required" });
+
+  StoreDetails.login(password, (err, user) => {
+    if (err) return res.status(500).json({ success: false, message: err.message });
+
+    if (user) {
+      res.json({ success: true, user }); // return username and role
+    } else {
+      res.json({ success: false, message: "Incorrect password" });
+    }
   });
 };

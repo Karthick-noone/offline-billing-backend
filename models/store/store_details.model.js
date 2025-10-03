@@ -40,6 +40,44 @@ class StoreDetails {
       }
     );
   }
+
+   static getById(id, callback) {
+    const sql = "SELECT * FROM admin WHERE id = ?";
+    db.get(sql, [id], (err, row) => {
+      callback(err, row);
+    });
+  }
+
+
+  // Update password by id
+  static updatePassword(id, newPassword, callback) {
+    const sql = `
+      UPDATE admin 
+      SET password = ?, updated_at = CURRENT_TIMESTAMP 
+      WHERE id = ?
+    `;
+    db.run(sql, [newPassword, id], function (err) {
+      callback(err, { changes: this.changes });
+    });
+  }
+
+  static login(password, callback) {
+    if (!password) return callback(null, null); // no password provided
+
+    const sql = "SELECT * FROM admin WHERE password = ?";
+    db.all(sql, [password], (err, rows) => {
+      if (err) return callback(err);
+
+      if (rows.length > 0) {
+        // Return first matched user
+        const user = rows[0];
+        callback(null, { username: user.username, role: user.role });
+      } else {
+        callback(null, null); // password not found
+      }
+    });
+  }
+
 }
 
 module.exports = StoreDetails;

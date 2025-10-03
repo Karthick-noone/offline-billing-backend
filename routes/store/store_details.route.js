@@ -12,4 +12,9 @@ router.post("/add-store-details", storeController.createStore);
 // Update store by id
 router.put("/update-store-details/:id", storeController.updateStore);
 
+router.post("/update-password", storeController.updatePassword);
+
+
+router.post("/login", storeController.login);
+
 module.exports = router;

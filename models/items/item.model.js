@@ -13,31 +13,34 @@ class Item {
     );
   }
 
-  static create(data, callback) {
-    const now = new Date().toISOString();
-    const {
-      name,
-      hsn,
-      code,
-      category_id,
-      unit_id,
-      sale_price,
-      purchase_price,
-      stock,
-      min_stock,
-    } = data;
+static create(data, callback) {
+  const now = new Date().toISOString();
+  const {
+    name,
+    hsn,
+    code,
+    category_id,
+    unit_id,
+    sale_price,
+    purchase_price,
+    stock,
+    min_stock,
+    discount, // include discount
+  } = data;
 
-    db.run(
-      `INSERT INTO items
-      (name, hsn, code, category_id, unit_id, sale_price, purchase_price, stock, min_stock, created_at, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [name, hsn, code, category_id, unit_id, sale_price, purchase_price, stock, min_stock, now, now],
-      function (err) {
-        if (err) return callback(err);
-        db.get("SELECT * FROM items WHERE id = ?", [this.lastID], callback);
-      }
-    );
-  }
+  db.run(
+    `INSERT INTO items
+    (name, hsn, code, category_id, unit_id, sale_price, purchase_price, stock, min_stock, discount, created_at, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [name, hsn, code, category_id, unit_id, sale_price, purchase_price, stock, min_stock, discount, now, now],
+    function (err) {
+      if (err) return callback(err);
+      db.get("SELECT * FROM items WHERE id = ?", [this.lastID], callback);
+    }
+  );
+}
+
+
 
   static update(id, data, callback) {
     const now = new Date().toISOString();
