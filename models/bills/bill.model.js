@@ -110,7 +110,7 @@ const reduceStock = (itemId, qty, unit, isNew = false, callback = () => { }) => 
 // ----------------------
 // Save bill items with stock check
 // ----------------------
-const saveBillItems = (billId, items, callback = () => { }) => {
+const saveBillItems = (billId, items, callback = () => {}) => {
     if (!items || items.length === 0) return callback(new Error("No items to save"));
 
     const createdAt = new Date().toISOString();
@@ -143,24 +143,30 @@ const saveBillItems = (billId, items, callback = () => { }) => {
             (err) => {
                 if (err) itemErrors.push(err);
 
-                if (it.id) {
-                    reduceStock(it.id, it.qty, it.unit, (stockErr) => {
-                        if (stockErr) itemErrors.push(stockErr);
-                        processed++;
-                        if (processed === items.length) {
-                            stmt.finalize(() => callback(itemErrors.length ? itemErrors : null));
-                        }
-                    });
-                } else {
+                // Always increment processed and call callback when done
+                const finishOne = () => {
                     processed++;
                     if (processed === items.length) {
-                        stmt.finalize(() => callback(itemErrors.length ? itemErrors : null));
+                        stmt.finalize(() => {
+                            // Send null if no errors, else send first error like first working code
+                            callback(itemErrors.length ? itemErrors[0] : null);
+                        });
                     }
+                };
+
+                if (it.id) {
+                    reduceStock(it.id, it.qty, it.unit, it.isNew || false, (stockErr) => {
+                        if (stockErr) itemErrors.push(stockErr);
+                        finishOne();
+                    });
+                } else {
+                    finishOne();
                 }
             }
         );
     });
 };
+
 
 // ----------------------
 // Save full bill with stock check first
