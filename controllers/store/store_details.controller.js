@@ -54,27 +54,29 @@ exports.updateStore = (req, res) => {
 };
 
 
-exports.updatePassword = (req, res) => {
-    const { id, oldPassword, newPassword } = req.body;
 
-    if (!id || !oldPassword || !newPassword) {
+exports.updatePassword = (req, res) => {
+    const { oldPassword, newPassword } = req.body;
+
+    if (!oldPassword || !newPassword) {
         return res.json({ success: false, message: "All fields are required" });
     }
 
-    // Fetch current admin
-    StoreDetails.getById(id, (err, row) => {
+    // Check if oldPassword exists anywhere in admin table
+    StoreDetails.login(oldPassword, (err, user) => {
         if (err) return res.json({ success: false, message: err.message });
-        if (!row) return res.json({ success: false, message: "Admin not found" });
-        if (row.password !== oldPassword)
-            return res.json({ success: false, message: "Old password is incorrect" });
+        if (!user) return res.json({ success: false, message: "Old password does not exist" });
 
-        // Update password
-        StoreDetails.updatePassword(id, newPassword, (err) => {
+        // Update password for admin with id = 2
+        const adminIdToUpdate = 2;
+        StoreDetails.updatePassword(adminIdToUpdate, newPassword, (err) => {
             if (err) return res.json({ success: false, message: err.message });
-            res.json({ success: true, message: "Password updated successfully" });
+            res.json({ success: true, message: "Password updated successfully for admin id 2" });
         });
     });
 };
+
+
 
 exports.login = (req, res) => {
   const { password } = req.body;
